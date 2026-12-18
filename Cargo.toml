@@ -1,0 +1,22 @@
+[package]
+name = "llmrunner"
+version = "0.1.0"
+edition = "2024"
+description = "Extreme 1-core / 512MB RAM LLM runner with FWHT, ZVC ternary compression, 2MB HugePages, Raw LBA streaming, Pinned LoRA, and DoLa"
+
+[lib]
+name = "llmrunner"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "llmrunner"
+path = "src/main.rs"
+
+[dependencies]
+libc = "0.2"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = false
