@@ -3,95 +3,244 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Qwen4-35B-A3B MaxIQ Local Runner</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23131822'/%3E%3Cpath d='M9 22L16 8l7 14h-4l-3-6-3 6z' fill='%234f8cff'/%3E%3C/svg%3E">
+<title>Qwen4-35B-A3B MaxIQ Studio</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1320'/%3E%3Cpath d='M9 22L16 8l7 14h-4l-3-6-3 6z' fill='%235b9bff'/%3E%3C/svg%3E">
 <style>
   :root {
-    --bg: #0b0e14;
-    --panel: #131822;
-    --panel-2: #19202e;
-    --border: #273145;
-    --text: #e6ebf4;
-    --muted: #8f9bb3;
-    --accent: #4f8cff;
+    --bg: #070a10;
+    --bg-elev: #0e1420;
+    --panel: rgba(17, 23, 36, 0.88);
+    --panel-solid: #121927;
+    --panel-2: #182235;
+    --border: rgba(148, 163, 184, 0.16);
+    --border-strong: rgba(148, 163, 184, 0.28);
+    --text: #eaf0f8;
+    --muted: #8b9bb4;
+    --accent: #5b9bff;
     --accent-2: #22d3ee;
-    --code-bg: #090c11;
-    --code-hdr: #141a24;
+    --accent-glow: rgba(91, 155, 255, 0.18);
+    --code-bg: #090d14;
+    --code-hdr: #131b29;
     --ok: #22c55e;
     --danger: #ef4444;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
   }
   * { box-sizing: border-box; }
+  html, body { height: 100%; }
   body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+    background:
+      radial-gradient(900px 420px at 15% -10%, rgba(91, 155, 255, 0.11), transparent 65%),
+      radial-gradient(700px 360px at 90% -10%, rgba(34, 211, 238, 0.08), transparent 65%),
+      var(--bg);
     color: var(--text);
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    overflow: hidden;
   }
+
+  /* Header */
   header {
-    padding: 12px 20px;
+    padding: 10px 20px;
     background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
+    z-index: 10;
   }
-  header h1 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
-  .hdr-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  select {
-    background: var(--bg);
-    color: var(--text);
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-badge {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, rgba(91, 155, 255, 0.24), rgba(34, 211, 238, 0.2));
+    border: 1px solid rgba(91, 155, 255, 0.35);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #93c5fd;
+    font-weight: 800;
+    font-size: 13px;
+  }
+  .brand-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+  .brand-sub { font-size: 11.5px; color: var(--muted); }
+
+  .hdr-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  /* Interactive mode segmented switch */
+  .mode-switch {
+    display: inline-flex;
+    background: rgba(9, 13, 20, 0.85);
     border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 5px 10px;
-    font-size: 12px;
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
   }
-  #stats {
+  .mode-btn {
+    background: transparent;
+    color: var(--muted);
+    border: none;
+    border-radius: 7px;
+    padding: 5px 11px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  .mode-btn:hover { color: var(--text); }
+  .mode-btn.active {
+    background: linear-gradient(135deg, rgba(91, 155, 255, 0.25), rgba(34, 211, 238, 0.16));
+    color: #fff;
+    box-shadow: inset 0 0 0 1px rgba(91, 155, 255, 0.45);
+  }
+  .mode-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .stats-pill {
     font-size: 12px;
     color: var(--muted);
+    background: rgba(9, 13, 20, 0.75);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
     display: inline-flex;
     align-items: center;
     gap: 7px;
+    min-height: 28px;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+  }
+
+  /* Main stage */
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
   }
   #chat {
     flex: 1;
     overflow-y: auto;
-    padding: 20px;
+    padding: 20px 18px 28px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
     max-width: 960px;
     width: 100%;
     margin: 0 auto;
+    scroll-behavior: smooth;
   }
+  #chat::-webkit-scrollbar { width: 8px; }
+  #chat::-webkit-scrollbar-track { background: transparent; }
+  #chat::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.22); border-radius: 99px; }
+
+  /* Empty Welcome Hero */
+  .empty-state {
+    margin: auto;
+    max-width: 720px;
+    width: 100%;
+    text-align: center;
+    padding: 26px 20px;
+    background: linear-gradient(180deg, rgba(18, 25, 39, 0.72), rgba(14, 20, 32, 0.52));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+  }
+  .empty-title { font-size: 20px; font-weight: 750; margin: 0 0 6px; letter-spacing: -0.02em; }
+  .empty-desc { font-size: 13.5px; color: var(--muted); margin: 0 0 18px; line-height: 1.55; }
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    text-align: left;
+  }
+  .quick-card {
+    background: rgba(9, 13, 20, 0.72);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 11px 13px;
+    color: var(--text);
+    cursor: pointer;
+    transition: transform 0.14s, border-color 0.14s, background 0.14s;
+    font-family: inherit;
+    text-align: left;
+  }
+  .quick-card:hover {
+    transform: translateY(-1px);
+    border-color: rgba(91, 155, 255, 0.55);
+    background: rgba(24, 34, 53, 0.85);
+  }
+  .quick-tag {
+    display: inline-block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--accent-2);
+    margin-bottom: 4px;
+  }
+  .quick-text { font-size: 12.5px; color: #cbd5e1; line-height: 1.4; display: block; }
+
+  /* Chat Bubbles */
   .msg {
     padding: 14px 18px;
-    border-radius: 12px;
+    border-radius: 14px;
     line-height: 1.65;
     word-break: break-word;
     user-select: text;
     -webkit-user-select: text;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  }
+  .msg-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+    font-size: 11.5px;
+    color: var(--muted);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .role-badge {
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #cfe0ff;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .user {
-    background: #1b283d;
+    background: linear-gradient(135deg, #1b2840, #162236);
     align-self: flex-end;
     max-width: 82%;
-    border: 1px solid #2e4266;
-    white-space: pre-wrap;
+    border: 1px solid rgba(91, 155, 255, 0.28);
   }
+  .user-text { white-space: pre-wrap; }
   .assistant {
-    background: var(--panel);
+    background: var(--panel-solid);
     align-self: flex-start;
     width: 100%;
     border: 1px solid var(--border);
     white-space: normal;
   }
 
-  /* Spinning loader (GIF-like rotating SVG/ring) */
+  /* Rotating loader spinner */
   @keyframes llm-spin {
     0% { transform: rotate(0deg); }
     100% { transform: rotate(360deg); }
@@ -99,44 +248,40 @@
   .spinner-wrap {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 9px;
     color: var(--muted);
     font-size: 13px;
-    padding: 4px 0;
+    padding: 3px 0;
     user-select: none;
   }
   .spinner-ring {
     width: 18px;
     height: 18px;
     border-radius: 50%;
-    border: 2.5px solid rgba(79, 140, 255, 0.22);
+    border: 2.5px solid rgba(91, 155, 255, 0.2);
     border-top-color: var(--accent);
     border-right-color: var(--accent-2);
-    animation: llm-spin 0.72s linear infinite;
+    animation: llm-spin 0.68s linear infinite;
     flex-shrink: 0;
     display: inline-block;
   }
-  .spinner-ring.sm {
-    width: 13px;
-    height: 13px;
-    border-width: 2px;
-  }
+  .spinner-ring.sm { width: 13px; height: 13px; border-width: 2px; }
 
   /* Thinking block */
   .thinking {
     font-size: 13px;
-    color: #aab4c8;
-    background: rgba(15, 23, 42, 0.55);
+    color: #aeb8cc;
+    background: rgba(9, 13, 20, 0.68);
     border: 1px solid var(--border);
     border-left: 3px solid var(--accent);
-    border-radius: 8px;
+    border-radius: 10px;
     padding: 8px 12px;
     margin-bottom: 12px;
   }
   .thinking summary {
     cursor: pointer;
     font-weight: 600;
-    color: #c2d4ff;
+    color: #c2d6ff;
     display: flex;
     align-items: center;
     gap: 8px;
@@ -144,39 +289,47 @@
     list-style: none;
   }
   .thinking summary::-webkit-details-marker { display: none; }
+  .thinking summary::after {
+    content: "▸";
+    margin-left: auto;
+    color: var(--muted);
+    transition: transform 0.15s;
+  }
+  .thinking[open] summary::after { transform: rotate(90deg); }
   .thinking-body {
-    margin-top: 8px;
-    padding-top: 8px;
+    margin-top: 9px;
+    padding-top: 9px;
     border-top: 1px dashed var(--border);
   }
 
   /* Markdown typography */
   .md-body { user-select: text; -webkit-user-select: text; }
-  .md-body > :first-child { margin-top: 0; }
-  .md-body > :last-child { margin-bottom: 0; }
-  .md-body p { margin: 0.55em 0; }
+  .md-sec + .md-sec { margin-top: 0.55em; }
+  .md-sec > :first-child { margin-top: 0; }
+  .md-sec > :last-child { margin-bottom: 0; }
+  .md-body p { margin: 0.5em 0; }
   .md-body h1, .md-body h2, .md-body h3, .md-body h4 {
-    margin: 1.05em 0 0.45em;
-    font-weight: 700;
+    margin: 0.9em 0 0.4em;
+    font-weight: 720;
     line-height: 1.3;
-    color: #f3f6fc;
+    color: #f4f7fc;
   }
-  .md-body h1 { font-size: 1.35em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
-  .md-body h2 { font-size: 1.18em; border-bottom: 1px solid rgba(39, 49, 69, 0.7); padding-bottom: 0.2em; }
+  .md-body h1 { font-size: 1.34em; border-bottom: 1px solid var(--border); padding-bottom: 0.25em; }
+  .md-body h2 { font-size: 1.18em; border-bottom: 1px solid rgba(148, 163, 184, 0.14); padding-bottom: 0.18em; }
   .md-body h3 { font-size: 1.06em; }
   .md-body h4 { font-size: 0.98em; color: #cbd5e1; }
-  .md-body ul, .md-body ol { margin: 0.5em 0; padding-left: 1.5em; }
+  .md-body ul, .md-body ol { margin: 0.45em 0; padding-left: 1.55em; }
   .md-body li { margin: 0.25em 0; }
   .md-body blockquote {
-    margin: 0.65em 0;
+    margin: 0.6em 0;
     padding: 8px 14px;
     border-left: 3px solid var(--accent);
-    background: rgba(79, 140, 255, 0.08);
-    border-radius: 0 8px 8px 0;
+    background: rgba(91, 155, 255, 0.08);
+    border-radius: 0 9px 9px 0;
     color: #cbd5e1;
   }
-  .md-body hr { border: 0; border-top: 1px solid var(--border); margin: 1em 0; }
-  .md-body a { color: #7dd3fc; text-decoration: none; border-bottom: 1px dotted rgba(125, 211, 252, 0.5); }
+  .md-body hr { border: 0; border-top: 1px solid var(--border); margin: 0.95em 0; }
+  .md-body a { color: #7dd3fc; text-decoration: none; border-bottom: 1px dotted rgba(125, 211, 252, 0.55); }
   .md-body a:hover { border-bottom-style: solid; }
   .md-body code.inline-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -197,9 +350,9 @@
   .md-body .math-block {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     color: #fde68a;
-    background: rgba(15, 23, 42, 0.7);
+    background: rgba(9, 13, 20, 0.78);
     border: 1px solid var(--border);
-    border-radius: 8px;
+    border-radius: 9px;
     padding: 10px 14px;
     margin: 0.65em 0;
     overflow-x: auto;
@@ -207,19 +360,24 @@
   }
 
   /* Tables */
-  .table-wrap { overflow-x: auto; margin: 0.7em 0; border: 1px solid var(--border); border-radius: 8px; }
+  .table-wrap { overflow-x: auto; margin: 0.65em 0; border: 1px solid var(--border); border-radius: 10px; }
   .md-body table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  .md-body th, .md-body td { padding: 8px 12px; border-bottom: 1px solid var(--border); border-right: 1px solid var(--border); text-align: left; }
+  .md-body th, .md-body td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    text-align: left;
+  }
   .md-body th:last-child, .md-body td:last-child { border-right: 0; }
   .md-body tr:last-child td { border-bottom: 0; }
-  .md-body th { background: var(--panel-2); color: #f1f5f9; font-weight: 600; }
-  .md-body tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.02); }
+  .md-body th { background: var(--panel-2); color: #f1f5f9; font-weight: 650; }
+  .md-body tbody tr:nth-child(even) { background: rgba(255, 255, 255, 0.025); }
 
-  /* Code blocks + Copy button */
+  /* Code blocks */
   .code-card {
-    margin: 0.75em 0;
-    border: 1px solid var(--border);
-    border-radius: 9px;
+    margin: 0.7em 0;
+    border: 1px solid var(--border-strong);
+    border-radius: 11px;
     overflow: hidden;
     background: var(--code-bg);
   }
@@ -227,7 +385,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 6px 12px;
+    padding: 7px 12px;
     background: var(--code-hdr);
     border-bottom: 1px solid var(--border);
     user-select: none;
@@ -237,16 +395,16 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--muted);
+    color: #9fb0c9;
   }
   .copy-btn {
-    background: #21293a;
-    color: #dbe4f3;
-    border: 1px solid #323e56;
-    border-radius: 6px;
-    padding: 3px 10px;
+    background: #1f293b;
+    color: #e2e8f0;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 4px 10px;
     font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
@@ -257,11 +415,11 @@
     -webkit-user-select: none;
     transition: background 0.15s, border-color 0.15s, color 0.15s;
   }
-  .copy-btn:hover { background: #2b354b; border-color: var(--accent); color: #fff; }
+  .copy-btn:hover { background: #29364f; border-color: var(--accent); color: #fff; }
   .copy-btn.copied { background: rgba(34, 197, 94, 0.16); border-color: var(--ok); color: #86efac; }
   .code-card pre {
     margin: 0;
-    padding: 12px 14px;
+    padding: 13px 15px;
     overflow-x: auto;
     white-space: pre;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -281,65 +439,163 @@
   .msg-actions {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(39, 49, 69, 0.55);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
     user-select: none;
     -webkit-user-select: none;
   }
 
-  /* Footer composer */
-  footer { padding: 14px 20px; background: var(--panel); border-top: 1px solid var(--border); }
-  form { display: flex; gap: 10px; max-width: 960px; margin: 0 auto; }
-  textarea {
-    flex: 1;
-    background: var(--bg);
+  /* Scroll-to-bottom button & Toast */
+  .scroll-btn {
+    position: absolute;
+    bottom: 14px;
+    right: 24px;
+    background: var(--panel-2);
     color: var(--text);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 10px 12px;
-    font-size: 14px;
-    resize: none;
-    height: 48px;
-    font-family: inherit;
-  }
-  textarea:focus { outline: 1px solid var(--accent); }
-  button.primary, button.secondary, button.danger {
-    border: none;
-    border-radius: 8px;
-    padding: 0 18px;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    font-size: 13.5px;
+    box-shadow: var(--shadow);
+    display: none;
+    z-index: 15;
   }
-  button.primary { background: var(--accent); color: #fff; }
-  button.secondary { background: #262b38; color: var(--text); }
-  button.danger { background: rgba(239, 68, 68, 0.2); border: 1px solid var(--danger); color: #fca5a5; display: none; }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .scroll-btn:hover { border-color: var(--accent); color: #fff; }
+  .toast {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: #182334;
+    color: #bbf7d0;
+    border: 1px solid rgba(34, 197, 94, 0.45);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 30;
+    box-shadow: var(--shadow);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Footer composer */
+  footer {
+    padding: 12px 18px 14px;
+    background: var(--panel);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+  }
+  .composer-wrap { max-width: 960px; margin: 0 auto; }
+  form {
+    display: flex;
+    align-items: flex-end;
+    gap: 9px;
+    background: rgba(9, 13, 20, 0.9);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    padding: 8px 10px;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  form:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  textarea {
+    flex: 1;
+    background: transparent;
+    color: var(--text);
+    border: none;
+    padding: 6px 6px;
+    font-size: 14px;
+    line-height: 1.45;
+    resize: none;
+    min-height: 36px;
+    max-height: 160px;
+    font-family: inherit;
+    outline: none;
+  }
+  button.primary, button.secondary, button.danger {
+    border: none;
+    border-radius: 9px;
+    padding: 9px 15px;
+    font-weight: 650;
+    cursor: pointer;
+    font-size: 13px;
+    height: 36px;
+    flex-shrink: 0;
+    transition: opacity 0.15s, transform 0.1s;
+  }
+  button.primary:active, button.secondary:active { transform: scale(0.98); }
+  button.primary { background: linear-gradient(135deg, #4f8cff, #2563eb); color: #fff; }
+  button.secondary { background: #1e2637; color: #cbd5e1; border: 1px solid var(--border); }
+  button.danger { background: rgba(239, 68, 68, 0.18); border: 1px solid var(--danger); color: #fca5a5; display: none; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .composer-hint {
+    margin-top: 6px;
+    font-size: 11px;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+
+  @media (max-width: 680px) {
+    .user { max-width: 94%; }
+    .composer-hint { display: none; }
+    header { padding: 10px 14px; }
+  }
 </style>
 </head>
 <body>
 <header>
-  <h1>Qwen4-35B-A3B MaxIQ (4-Core AVX-512 + Q8_0 PLE + SmartMMU + 3-Tier Adaptif)</h1>
+  <div class="brand">
+    <span class="brand-badge">Q4</span>
+    <div>
+      <h1 class="brand-title">Qwen4-35B-A3B MaxIQ Studio</h1>
+      <div class="brand-sub">4-Core AVX-512 · Q8_0 PLE · SmartMMU · 4096 Ctx</div>
+    </div>
+  </div>
   <div class="hdr-controls">
-    <select id="mode">
-      <option value="auto" selected>Mode Adaptif 3-Tier (Cepat + Cerdas)</option>
-      <option value="fast">Mode Cepat (Instan)</option>
-      <option value="think">Mode Penalaran Mendalam</option>
-    </select>
-    <div id="stats">Siap</div>
+    <div class="mode-switch" id="modeSwitch" role="group" aria-label="Mode Penalaran">
+      <button type="button" class="mode-btn active" data-mode="auto" title="Otomatis memilih cepat / berpikir">Adaptif</button>
+      <button type="button" class="mode-btn" data-mode="fast" title="Jawaban langsung tanpa CoT">Cepat</button>
+      <button type="button" class="mode-btn" data-mode="think" title="Penalaran mendalam + verifikasi">Mendalam</button>
+    </div>
+    <div id="stats" class="stats-pill"><span class="status-dot"></span><span>Siap</span></div>
   </div>
 </header>
-<div id="chat"></div>
+
+<div class="stage">
+  <div id="chat"></div>
+  <button type="button" id="scrollBottomBtn" class="scroll-btn">↓ Ke bawah</button>
+</div>
+
+<div id="toast" class="toast">✓ Tersalin ke clipboard</div>
+
 <footer>
-  <form id="form">
-    <textarea id="input" placeholder="Tulis pesan... (Enter untuk kirim, Shift+Enter baris baru)"></textarea>
-    <button type="submit" id="sendBtn" class="primary">Kirim</button>
-    <button type="button" id="stopBtn" class="danger">Hentikan</button>
-    <button type="button" id="clearBtn" class="secondary">Reset</button>
-  </form>
+  <div class="composer-wrap">
+    <form id="form">
+      <textarea id="input" rows="1" placeholder="Tulis pesan atau tempel kode di sini..."></textarea>
+      <button type="submit" id="sendBtn" class="primary">Kirim</button>
+      <button type="button" id="stopBtn" class="danger">Hentikan</button>
+      <button type="button" id="clearBtn" class="secondary">Reset</button>
+    </form>
+    <div class="composer-hint">
+      <span>Enter: kirim · Shift+Enter: baris baru · Esc: hentikan</span>
+      <span id="modeDesc">Mode Adaptif 3-Tier (Cepat + Cerdas)</span>
+    </div>
+  </div>
 </footer>
+
 <script>
 const chat = document.getElementById('chat');
 const form = document.getElementById('form');
@@ -347,10 +603,92 @@ const input = document.getElementById('input');
 const sendBtn = document.getElementById('sendBtn');
 const stopBtn = document.getElementById('stopBtn');
 const clearBtn = document.getElementById('clearBtn');
-const modeSel = document.getElementById('mode');
 const stats = document.getElementById('stats');
+const scrollBottomBtn = document.getElementById('scrollBottomBtn');
+const toastEl = document.getElementById('toast');
+const modeDesc = document.getElementById('modeDesc');
+const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+
+const MODE_LABELS = {
+  auto: 'Mode Adaptif 3-Tier (Cepat + Cerdas)',
+  fast: 'Mode Cepat (Tanpa blok berpikir, instan)',
+  think: 'Mode Penalaran Mendalam (Verifikasi bertahap)'
+};
+
+let currentMode = 'auto';
 let messages = [];
 let activeAbort = null;
+let isGenerating = false;
+let toastTimer = null;
+
+function setMode(mode) {
+  currentMode = MODE_LABELS[mode] ? mode : 'auto';
+  modeBtns.forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === currentMode));
+  modeDesc.textContent = MODE_LABELS[currentMode];
+}
+modeBtns.forEach((btn) => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
+
+function showToast(msg) {
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
+}
+
+function autoResizeInput() {
+  input.style.height = 'auto';
+  input.style.height = Math.min(input.scrollHeight, 160) + 'px';
+}
+input.addEventListener('input', autoResizeInput);
+
+function isNearBottom() {
+  return chat.scrollHeight - chat.scrollTop - chat.clientHeight < 120;
+}
+chat.addEventListener('scroll', () => {
+  scrollBottomBtn.style.display = isNearBottom() ? 'none' : 'block';
+});
+scrollBottomBtn.addEventListener('click', () => {
+  chat.scrollTop = chat.scrollHeight;
+  scrollBottomBtn.style.display = 'none';
+});
+
+function renderEmptyHero() {
+  if (messages.length > 0 || chat.children.length > 0) return;
+  const hero = document.createElement('div');
+  hero.className = 'empty-state';
+  hero.id = 'emptyState';
+  hero.innerHTML = `
+    <h2 class="empty-title">Selamat datang di Qwen4 MaxIQ Local Studio</h2>
+    <p class="empty-desc">Berjalan 100% lokal di CPU 4-core dengan format Markdown rapi, spinner status real-time, dan tombol salin satu klik untuk setiap blok kode.</p>
+    <div class="quick-grid">
+      <button type="button" class="quick-card" data-prompt="Buatkan program Hello World dan contoh fungsi binary search di Rust beserta penjelasan singkat.">
+        <span class="quick-tag">Kode Rust</span>
+        <span class="quick-text">Hello World & binary search di Rust</span>
+      </button>
+      <button type="button" class="quick-card" data-prompt="Tulis query SQL untuk mencari 3 produk terlaris per kategori menggunakan DENSE_RANK().">
+        <span class="quick-tag">Query SQL</span>
+        <span class="quick-text">Top-3 per kategori dengan DENSE_RANK()</span>
+      </button>
+      <button type="button" class="quick-card" data-prompt="Hitung: harga 3 buku dan 2 pulpen Rp54.000. Harga 1 buku = 2 pulpen. Berapa harga masing-masing?">
+        <span class="quick-tag">Logika & Hitungan</span>
+        <span class="quick-text">Persamaan aljabar langkah demi langkah</span>
+      </button>
+      <button type="button" class="quick-card" data-prompt="Jelaskan dalam 3 poin perbedaan stack dan heap di pemrograman sistem.">
+        <span class="quick-tag">Ringkasan Cepat</span>
+        <span class="quick-text">Perbandingan ringkas Stack vs Heap</span>
+      </button>
+    </div>
+  `;
+  hero.querySelectorAll('.quick-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      if (isGenerating) return;
+      input.value = card.getAttribute('data-prompt') || '';
+      autoResizeInput();
+      form.requestSubmit();
+    });
+  });
+  chat.appendChild(hero);
+}
 
 function escapeHtml(s) {
   return s
@@ -392,27 +730,73 @@ function highlightCode(rawCode, lang) {
   return out;
 }
 
+// Split raw markdown into top-level sections at blank lines outside fenced code / display math blocks
+// so streaming updates only touch the trailing active section in O(1) per token instead of O(N^2).
+function splitTopLevelSections(rawText) {
+  const src = rawText.replace(/\x00/g, '').replace(/\r\n?/g, '\n');
+  const lines = src.split('\n');
+  const sections = [];
+  let cur = [];
+  let fenceTicks = 0;
+  let inDollarMath = false;
+  let inBracketMath = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (fenceTicks === 0 && !inDollarMath && !inBracketMath && trimmed === '') {
+      if (cur.length > 0) {
+        sections.push(cur.join('\n'));
+        cur = [];
+      }
+      continue;
+    }
+
+    cur.push(line);
+
+    const openFence = !fenceTicks ? line.match(/^\s*(`{3,})/) : null;
+    if (openFence && !inDollarMath && !inBracketMath) {
+      fenceTicks = openFence[1].length;
+    } else if (fenceTicks > 0) {
+      const closeRe = new RegExp('^\\s*`{' + fenceTicks + ',}\\s*$');
+      if (closeRe.test(line)) {
+        fenceTicks = 0;
+      }
+    } else {
+      if (trimmed === '$$' || (/^\$\$/.test(trimmed) && !/\$\$.+\$\$/.test(trimmed))) {
+        inDollarMath = !inDollarMath;
+      } else if (/^\\\[/.test(trimmed) && !/\\\]/.test(trimmed)) {
+        inBracketMath = true;
+      } else if (inBracketMath && /\\\]/.test(trimmed)) {
+        inBracketMath = false;
+      }
+    }
+  }
+  if (cur.length > 0) {
+    sections.push(cur.join('\n'));
+  }
+  return sections;
+}
+
 function renderMarkdown(rawText) {
   const codeBlocks = [];
   const inlineTokens = [];
   const mathBlocks = [];
 
-  // 1. Extract complete fenced code blocks (and trailing unclosed fence while streaming)
   let src = rawText.replace(/\x00/g, '').replace(/\r\n?/g, '\n');
-  src = src.replace(/```([A-Za-z0-9_+-]*)[ \t]*\n([\s\S]*?)(?:\n```[ \t]*(?=\n|$)|$)/g, (_, lang, code) => {
+  src = src.replace(/```([A-Za-z0-9_+-]*)[ \t]*\n([\s\S]*?)(?:\n[ \t]*```[ \t]*(?=\n|$)|$)/g, (_, lang, code) => {
     const idx = codeBlocks.length;
     codeBlocks.push({ lang: (lang || 'code').trim(), code });
     return `\n\x00CODEBLOCK${idx}\x00\n`;
   });
 
-  // 2. Extract display math \[ ... \] / $$ ... $$
   src = src.replace(/\\\[([\s\S]*?)\\\]|\$\$([\s\S]*?)\$\$/g, (_, a, b) => {
     const idx = mathBlocks.length;
     mathBlocks.push((a ?? b ?? '').trim());
     return `\n\x00MATHBLOCK${idx}\x00\n`;
   });
 
-  // 3. Extract inline code `...` and inline math \( ... \)
   src = src.replace(/`([^`\n]+)`/g, (_, code) => {
     const idx = inlineTokens.length;
     inlineTokens.push('<code class="inline-code">' + escapeHtml(code) + '</code>');
@@ -426,7 +810,6 @@ function renderMarkdown(rawText) {
 
   function formatInline(raw) {
     let s = escapeHtml(raw);
-    // Links [label](url) - allow http(s) and relative /
     s = s.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/)[^\s)]+)\)/g,
       '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
     s = s.replace(/\*\*\*([^\s*][^\n*]*?[^\s*]|[^\s*])\*\*\*/g, '<strong><em>$1</em></strong>');
@@ -438,11 +821,6 @@ function renderMarkdown(rawText) {
     return s.replace(/\x00INLINE(\d+)\x00/g, (_, i) => inlineTokens[Number(i)] || '');
   }
 
-  // 4. Block parser line by line
-  const lines = src.split('\n');
-  const html = [];
-  let i = 0;
-
   function isTableSep(line) {
     return /^\s*\|?(?:\s*:?-{3,}:?\s*\|)+\s*:?-{3,}:?\s*\|?\s*$/.test(line);
   }
@@ -453,13 +831,19 @@ function renderMarkdown(rawText) {
     return trimmed.split('|').map(c => c.trim());
   }
 
+  const lines = src.split('\n');
+  const html = [];
+  let i = 0;
+
   while (i < lines.length) {
+    const startI = i;
     const line = lines[i];
     const trimmed = line.trim();
     if (!trimmed) {
       i++;
       continue;
     }
+
     const cbMatch = trimmed.match(/^\x00CODEBLOCK(\d+)\x00$/);
     if (cbMatch) {
       const idx = Number(cbMatch[1]);
@@ -476,6 +860,7 @@ function renderMarkdown(rawText) {
       i++;
       continue;
     }
+
     const mbMatch = trimmed.match(/^\x00MATHBLOCK(\d+)\x00$/);
     if (mbMatch) {
       const idx = Number(mbMatch[1]);
@@ -483,18 +868,23 @@ function renderMarkdown(rawText) {
       i++;
       continue;
     }
-    const hMatch = line.match(/^(#{1,4})\s+(.+)$/);
+
+    // Important: allow empty/in-progress headings during token streaming (e.g. "##" or "## ")
+    const hMatch = line.match(/^\s*(#{1,4})(?:\s+(.*)|)$/);
     if (hMatch) {
       const lvl = hMatch[1].length;
-      html.push(`<h${lvl}>${formatInline(hMatch[2])}</h${lvl}>`);
+      const body = (hMatch[2] || '').trim();
+      html.push(`<h${lvl}>${body ? formatInline(body) : '&nbsp;'}</h${lvl}>`);
       i++;
       continue;
     }
+
     if (/^(?:-{3,}|\*{3,}|_{3,})$/.test(trimmed)) {
       html.push('<hr>');
       i++;
       continue;
     }
+
     if (trimmed.startsWith('>')) {
       const bq = [];
       while (i < lines.length && lines[i].trim().startsWith('>')) {
@@ -504,6 +894,7 @@ function renderMarkdown(rawText) {
       html.push(`<blockquote>${bq.map(formatInline).join('<br>')}</blockquote>`);
       continue;
     }
+
     if (trimmed.includes('|') && i + 1 < lines.length && isTableSep(lines[i + 1])) {
       const headers = splitTableCells(lines[i]);
       i += 2;
@@ -522,6 +913,7 @@ function renderMarkdown(rawText) {
       html.push(tHtml);
       continue;
     }
+
     if (/^\s*[-*+]\s+/.test(line)) {
       const items = [];
       while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
@@ -531,6 +923,7 @@ function renderMarkdown(rawText) {
       html.push('<ul>' + items.map(it => `<li>${formatInline(it)}</li>`).join('') + '</ul>');
       continue;
     }
+
     if (/^\s*\d+\.\s+/.test(line)) {
       const items = [];
       while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
@@ -546,7 +939,7 @@ function renderMarkdown(rawText) {
       i < lines.length &&
       lines[i].trim() &&
       !/^\x00(?:CODEBLOCK|MATHBLOCK)\d+\x00$/.test(lines[i].trim()) &&
-      !/^#{1,4}\s+/.test(lines[i]) &&
+      !/^\s*#{1,4}(?:\s|$)/.test(lines[i]) &&
       !/^(?:-{3,}|\*{3,}|_{3,})$/.test(lines[i].trim()) &&
       !lines[i].trim().startsWith('>') &&
       !/^\s*[-*+]\s+/.test(lines[i]) &&
@@ -558,24 +951,14 @@ function renderMarkdown(rawText) {
     }
     if (pLines.length) {
       html.push(`<p>${pLines.map(formatInline).join('<br>')}</p>`);
+    } else if (i === startI) {
+      // Mathematical forward-progress invariant so no malformed token prefix can ever stall UI
+      html.push(`<p>${formatInline(line)}</p>`);
+      i++;
     }
   }
 
   return { html: html.join('\n'), codeBlocks };
-}
-
-function wireCopyHandlers(container, codeBlocks, copiedState) {
-  container.querySelectorAll('button[data-copy-idx]').forEach((btn) => {
-    const idx = Number(btn.getAttribute('data-copy-idx'));
-    if (copiedState && copiedState.has(idx) && performance.now() < copiedState.get(idx)) {
-      btn.textContent = '✓ Tersalin';
-      btn.classList.add('copied');
-    }
-    btn.addEventListener('click', () => {
-      if (copiedState) copiedState.set(idx, performance.now() + 1500);
-      copyToClipboard(codeBlocks[idx] ?? '', btn, 'Salin Kode');
-    });
-  });
 }
 
 async function copyToClipboard(text, btn, defaultLabel) {
@@ -598,20 +981,56 @@ async function copyToClipboard(text, btn, defaultLabel) {
     } catch {}
     document.body.removeChild(ta);
   }
-  if (ok && btn) {
-    btn.textContent = '✓ Tersalin';
-    btn.classList.add('copied');
-    setTimeout(() => {
-      btn.textContent = defaultLabel;
-      btn.classList.remove('copied');
-    }, 1500);
+  if (ok) {
+    showToast('✓ Tersalin ke clipboard');
+    if (btn) {
+      btn.textContent = '✓ Tersalin';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = defaultLabel;
+        btn.classList.remove('copied');
+      }, 1500);
+    }
   }
 }
 
-function renderInto(el, rawText, copiedState) {
-  const { html, codeBlocks } = renderMarkdown(rawText);
-  el.innerHTML = html;
-  wireCopyHandlers(el, codeBlocks, copiedState);
+function wireCopyHandlers(container, codeBlocks) {
+  container.querySelectorAll('button[data-copy-idx]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-copy-idx'));
+      copyToClipboard(codeBlocks[idx] ?? '', btn, 'Salin Kode');
+    });
+  });
+}
+
+// Incremental O(1) section updater: previously finished sections keep untouched DOM nodes!
+function renderIncremental(container, rawText) {
+  const sections = splitTopLevelSections(rawText);
+  if (sections.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  while (container.children.length > sections.length) {
+    container.lastElementChild.remove();
+  }
+
+  for (let idx = 0; idx < sections.length; idx++) {
+    const secText = sections[idx];
+    let node = container.children[idx];
+    if (!node) {
+      node = document.createElement('div');
+      node.className = 'md-sec';
+      container.appendChild(node);
+    }
+    if (node._rawText === secText) {
+      continue;
+    }
+    node._rawText = secText;
+    const { html, codeBlocks } = renderMarkdown(secText);
+    node.innerHTML = html;
+    wireCopyHandlers(node, codeBlocks);
+  }
 }
 
 function makeSpinner(label, small = false) {
@@ -626,10 +1045,36 @@ function makeSpinner(label, small = false) {
   return { wrap, txt, ring };
 }
 
-function addBubble(role, text) {
+function setReadyStats(label) {
+  stats.innerHTML = '<span class="status-dot"></span><span></span>';
+  stats.lastElementChild.textContent = label;
+}
+
+function createBubble(role, rawText) {
+  const empty = document.getElementById('emptyState');
+  if (empty) empty.remove();
+
   const div = document.createElement('div');
   div.className = 'msg ' + role;
-  div.textContent = text;
+
+  const head = document.createElement('div');
+  head.className = 'msg-head';
+  const badge = document.createElement('span');
+  badge.className = 'role-badge';
+  badge.textContent = role === 'user' ? 'Anda' : 'Qwen4 MaxIQ';
+  const timeEl = document.createElement('span');
+  timeEl.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+  head.appendChild(badge);
+  head.appendChild(timeEl);
+  div.appendChild(head);
+
+  if (role === 'user') {
+    const body = document.createElement('div');
+    body.className = 'user-text';
+    body.textContent = rawText;
+    div.appendChild(body);
+  }
+
   chat.appendChild(div);
   chat.scrollTop = chat.scrollHeight;
   return div;
@@ -638,7 +1083,9 @@ function addBubble(role, text) {
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey) {
     e.preventDefault();
-    form.requestSubmit();
+    if (!isGenerating) form.requestSubmit();
+  } else if (e.key === 'Escape' && activeAbort) {
+    activeAbort.abort();
   }
 });
 
@@ -646,32 +1093,34 @@ clearBtn.addEventListener('click', () => {
   if (activeAbort) activeAbort.abort();
   messages = [];
   chat.innerHTML = '';
-  stats.textContent = 'Riwayat direset';
+  renderEmptyHero();
+  setReadyStats('Riwayat direset');
 });
 
 stopBtn.addEventListener('click', () => {
   if (activeAbort) activeAbort.abort();
 });
 
-form.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const text = input.value.trim();
-  if (!text) return;
-
-  input.value = '';
+async function runPrompt(promptText, isRegenerate = false) {
+  if (isGenerating) return;
+  isGenerating = true;
   sendBtn.disabled = true;
+  modeBtns.forEach((b) => { b.disabled = true; });
   stopBtn.style.display = 'inline-block';
   activeAbort = new AbortController();
 
-  messages.push({ role: 'user', content: text });
-  addBubble('user', text);
+  if (!isRegenerate) {
+    messages.push({ role: 'user', content: promptText });
+    createBubble('user', promptText);
+  }
 
-  const outDiv = addBubble('assistant', '');
+  const outDiv = createBubble('assistant', '');
   const initSpin = makeSpinner('Memproses prompt & menyiapkan jawaban...');
   outDiv.appendChild(initSpin.wrap);
 
+  const hdrSpin = makeSpinner('Memproses prompt...', true);
   stats.innerHTML = '';
-  stats.appendChild(makeSpinner('Memproses prompt...', true).wrap);
+  stats.appendChild(hdrSpin.wrap);
 
   const t0 = performance.now();
   let tFirstTok = 0;
@@ -683,11 +1132,11 @@ form.addEventListener('submit', async (e) => {
   let sumSpin = null;
   let rBodyEl = null;
   let ansEl = null;
+  let waitAnsSpin = null;
   let streamFootSpin = null;
-  let renderScheduled = false;
-  let lastRenderTime = 0;
-  const copiedAnsState = new Map();
-  const copiedThinkState = new Map();
+  let renderPending = false;
+  let reasoningDirty = false;
+  let answerDirty = false;
 
   function attachMsgActions() {
     if ((!full && !reasoning) || outDiv.querySelector('.msg-actions')) return;
@@ -709,13 +1158,30 @@ form.addEventListener('submit', async (e) => {
       copyThink.addEventListener('click', () => copyToClipboard(reasoning, copyThink, 'Salin Penalaran'));
       bar.appendChild(copyThink);
     }
+    const regenBtn = document.createElement('button');
+    regenBtn.type = 'button';
+    regenBtn.className = 'copy-btn';
+    regenBtn.textContent = '↻ Ulangi';
+    regenBtn.addEventListener('click', () => {
+      if (isGenerating || messages.length < 2) return;
+      if (messages[messages.length - 1]?.role === 'assistant') {
+        messages.pop();
+      }
+      outDiv.remove();
+      const lastUser = messages[messages.length - 1]?.content || '';
+      if (lastUser) runPrompt(lastUser, true);
+    });
+    bar.appendChild(regenBtn);
     outDiv.appendChild(bar);
   }
 
   function syncDom(isFinal = false) {
-    if (reasoning || full) {
-      if (initSpin.wrap.parentNode) initSpin.wrap.remove();
+    const keepBottom = isNearBottom();
+
+    if ((reasoning || full) && initSpin.wrap.parentNode) {
+      initSpin.wrap.remove();
     }
+
     if (reasoning) {
       if (!detEl) {
         detEl = document.createElement('details');
@@ -727,7 +1193,13 @@ form.addEventListener('submit', async (e) => {
         rBodyEl.className = 'thinking-body md-body';
         detEl.appendChild(sum);
         detEl.appendChild(rBodyEl);
-        outDiv.prepend(detEl);
+        detEl.addEventListener('toggle', () => {
+          if (detEl.open && reasoningDirty) {
+            renderIncremental(rBodyEl, reasoning);
+            reasoningDirty = false;
+          }
+        });
+        outDiv.appendChild(detEl);
       }
       if (isFinal || full) {
         sumSpin.ring.style.display = 'none';
@@ -735,70 +1207,88 @@ form.addEventListener('submit', async (e) => {
       } else {
         sumSpin.txt.textContent = `Berpikir... (${reasoning.length} karakter)`;
       }
-      renderInto(rBodyEl, reasoning, copiedThinkState);
+      // Optimization: skip heavy markdown & DOM rebuilding inside hidden collapsed <details>!
+      if (detEl.open && (reasoningDirty || isFinal)) {
+        renderIncremental(rBodyEl, reasoning);
+        reasoningDirty = false;
+      }
     }
+
     if (!ansEl && (reasoning || full)) {
       ansEl = document.createElement('div');
       ansEl.className = 'md-body';
       outDiv.appendChild(ansEl);
     }
+
     if (ansEl) {
       if (full) {
-        renderInto(ansEl, full, copiedAnsState);
-      } else if (!isFinal && reasoning) {
-        ansEl.innerHTML = '';
-        ansEl.appendChild(makeSpinner('Menyusun jawaban...', true).wrap);
+        if (waitAnsSpin && waitAnsSpin.wrap.parentNode) {
+          waitAnsSpin.wrap.remove();
+          waitAnsSpin = null;
+        }
+        if (answerDirty || isFinal) {
+          renderIncremental(ansEl, full);
+          answerDirty = false;
+        }
+      } else if (!isFinal && reasoning && !waitAnsSpin) {
+        waitAnsSpin = makeSpinner('Menyusun jawaban...', true);
+        ansEl.appendChild(waitAnsSpin.wrap);
       }
     }
+
     if (!isFinal && (reasoning || full)) {
       if (!streamFootSpin) {
         streamFootSpin = makeSpinner('Menghasilkan respons...', true);
         outDiv.appendChild(streamFootSpin.wrap);
-      } else if (streamFootSpin.wrap.parentNode === outDiv) {
+      } else if (outDiv.lastElementChild !== streamFootSpin.wrap) {
         outDiv.appendChild(streamFootSpin.wrap);
       }
     } else if (isFinal && streamFootSpin && streamFootSpin.wrap.parentNode) {
       streamFootSpin.wrap.remove();
     }
-    chat.scrollTop = chat.scrollHeight;
-  }
 
-  function scheduleRender() {
-    if (renderScheduled) return;
-    const now = performance.now();
-    if (now - lastRenderTime >= 45) {
-      lastRenderTime = now;
-      syncDom(false);
-    } else {
-      renderScheduled = true;
-      requestAnimationFrame(() => {
-        renderScheduled = false;
-        lastRenderTime = performance.now();
-        syncDom(false);
-      });
+    if (!finalTimingsSeen && !isFinal && tokCount > 0) {
+      const now = performance.now();
+      const genSec = Math.max((now - tFirstTok) / 1000, 0.05);
+      const liveTps = (tokCount / genSec).toFixed(2);
+      const elapsed = ((now - t0) / 1000).toFixed(1);
+      hdrSpin.txt.textContent = `Live: ~${liveTps} tok/s | ${tokCount} token | ${elapsed}s`;
+    }
+
+    if (keepBottom) {
+      chat.scrollTop = chat.scrollHeight;
     }
   }
 
+  function scheduleRender() {
+    if (renderPending) return;
+    renderPending = true;
+    setTimeout(() => {
+      renderPending = false;
+      requestAnimationFrame(() => syncDom(false));
+    }, 65);
+  }
+
   try {
-    const mode = modeSel.value;
     const payload = {
       messages,
       stream: true,
-      max_tokens: mode === 'fast' ? 1024 : 2048,
+      max_tokens: currentMode === 'fast' ? 1024 : 2048,
       top_p: 0.95,
       top_k: 20,
       min_p: 0.02,
       repeat_penalty: 1.0
     };
-    if (mode === 'fast') {
+    if (currentMode === 'fast') {
       payload.temperature = 0.3;
       payload.chat_template_kwargs = { enable_thinking: false };
       payload.reasoning_budget_tokens = 0;
-    } else if (mode === 'think') {
+    } else if (currentMode === 'think') {
       payload.temperature = 0.45;
       payload.chat_template_kwargs = { enable_thinking: true };
       payload.reasoning_budget_tokens = 512;
     }
+
     const res = await fetch('/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -809,6 +1299,7 @@ form.addEventListener('submit', async (e) => {
       const errText = await res.text();
       throw new Error(`HTTP ${res.status}: ${errText.slice(0, 200)}`);
     }
+
     const reader = res.body.getReader();
     const decoder = new TextDecoder();
     let buf = '';
@@ -829,58 +1320,76 @@ form.addEventListener('submit', async (e) => {
           const rDelta = deltaObj.reasoning_content || '';
           const delta = deltaObj.content || '';
           if (rDelta || delta) {
-            const now = performance.now();
-            if (!tFirstTok) tFirstTok = now;
-            if (rDelta) reasoning += rDelta;
-            if (delta) full += delta;
+            if (!tFirstTok) tFirstTok = performance.now();
+            if (rDelta) {
+              reasoning += rDelta;
+              reasoningDirty = true;
+            }
+            if (delta) {
+              full += delta;
+              answerDirty = true;
+            }
             tokCount++;
             scheduleRender();
-            const genSec = Math.max((now - tFirstTok) / 1000, 0.05);
-            const liveTps = (tokCount / genSec).toFixed(2);
-            const elapsed = ((now - t0) / 1000).toFixed(1);
-            if (!finalTimingsSeen) {
-              stats.innerHTML = '';
-              stats.appendChild(makeSpinner(`Live: ~${liveTps} tok/s | ${tokCount} token | ${elapsed}s`, true).wrap);
-            }
           }
           if (json.timings) {
             finalTimingsSeen = true;
             const pps = json.timings.prompt_per_second?.toFixed(2) ?? '-';
             const dps = json.timings.predicted_per_second?.toFixed(2) ?? '-';
-            stats.textContent = `Prompt: ${pps} tok/s | Decode: ${dps} tok/s`;
+            setReadyStats(`Prompt: ${pps} tok/s | Decode: ${dps} tok/s`);
           }
         } catch {}
       }
     }
+
     syncDom(true);
     if (!full && !reasoning) {
       if (initSpin.wrap.parentNode) initSpin.wrap.remove();
-      outDiv.textContent = '(tidak ada respons)';
+      const emptyMsg = document.createElement('div');
+      emptyMsg.textContent = '(tidak ada respons)';
+      outDiv.appendChild(emptyMsg);
     } else {
       attachMsgActions();
     }
     messages.push({ role: 'assistant', content: full });
     if (!finalTimingsSeen) {
       const dt = ((performance.now() - t0) / 1000).toFixed(2);
-      stats.textContent = `Selesai dalam ${dt}s (${tokCount} token)`;
+      setReadyStats(`Selesai dalam ${dt}s (${tokCount} token)`);
     }
   } catch (err) {
     if (err.name === 'AbortError') {
       syncDom(true);
       attachMsgActions();
       if (full) messages.push({ role: 'assistant', content: full });
-      stats.textContent = 'Dihentikan pengguna';
+      setReadyStats('Dihentikan pengguna');
     } else {
-      outDiv.textContent = 'Error: ' + err.message;
-      stats.textContent = 'Gagal';
+      if (initSpin.wrap.parentNode) initSpin.wrap.remove();
+      const errDiv = document.createElement('div');
+      errDiv.style.color = '#fca5a5';
+      errDiv.textContent = 'Error: ' + err.message;
+      outDiv.appendChild(errDiv);
+      setReadyStats('Gagal');
     }
   } finally {
+    isGenerating = false;
     activeAbort = null;
     sendBtn.disabled = false;
+    modeBtns.forEach((b) => { b.disabled = false; });
     stopBtn.style.display = 'none';
     input.focus();
   }
+}
+
+form.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const text = input.value.trim();
+  if (!text || isGenerating) return;
+  input.value = '';
+  autoResizeInput();
+  runPrompt(text, false);
 });
+
+renderEmptyHero();
 </script>
 </body>
 </html>
