@@ -1,0 +1,8 @@
+FROM huihui_ai/Qwen4-abliterated:35b-a3b-UD-Q8_K_XL
+
+# Hindari alokasi KV cache 1M token yang menghabiskan RAM 15 GiB
+PARAMETER num_ctx 2048
+# Gunakan 4 physical core (hindari saturasi bandwidth memori akibat HyperThreading)
+PARAMETER num_thread 4
+PARAMETER num_batch 128
+PARAMETER num_predict 256
