@@ -1,0 +1,30 @@
+# Model weights and heavy binary blobs
+models/
+*.gguf
+*.ggml
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.onnx
+*.lba
+*.blob
+*.weights
+
+# Rust build outputs and PGO profiling data
+target/
+**/*.rs.bk
+*.profraw
+*.profdata
+
+# Compiled shared libraries and object artifacts
+*.so
+*.so.*
+*.dylib
+*.dll
+*.o
+*.a
+
+# Runtime logs and temporary files
+*.log
+.DS_Store
