@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Qwen4-35B-A3B MaxIQ Studio</title>
+<title>DeepSeek-V4.1-Flash Studio</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230d1320'/%3E%3Cpath d='M9 22L16 8l7 14h-4l-3-6-3 6z' fill='%235b9bff'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -558,10 +558,10 @@
 <body>
 <header>
   <div class="brand">
-    <span class="brand-badge">Q4</span>
+    <span class="brand-badge">DS</span>
     <div>
-      <h1 class="brand-title">Qwen4-35B-A3B MaxIQ Studio</h1>
-      <div class="brand-sub">4-Core AVX-512 · Q8_0 PLE · SmartMMU · 4096 Ctx</div>
+      <h1 class="brand-title">DeepSeek-V4.1-Flash Studio</h1>
+      <div class="brand-sub">12-Core / 20-Thread Alder Lake · Q8_0 KV · SmartMMU · 8192 Ctx</div>
     </div>
   </div>
   <div class="hdr-controls">
@@ -658,8 +658,8 @@ function renderEmptyHero() {
   hero.className = 'empty-state';
   hero.id = 'emptyState';
   hero.innerHTML = `
-    <h2 class="empty-title">Selamat datang di Qwen4 MaxIQ Local Studio</h2>
-    <p class="empty-desc">Berjalan 100% lokal di CPU 4-core dengan format Markdown rapi, spinner status real-time, dan tombol salin satu klik untuk setiap blok kode.</p>
+    <h2 class="empty-title">Selamat datang di DeepSeek-V4.1-Flash Local Studio</h2>
+    <p class="empty-desc">Berjalan 100% lokal di CPU 8 P-core (tanpa GPU/RTX) dengan format Markdown rapi, spinner status real-time, dan tombol salin satu klik untuk setiap blok kode.</p>
     <div class="quick-grid">
       <button type="button" class="quick-card" data-prompt="Buatkan program Hello World dan contoh fungsi binary search di Rust beserta penjelasan singkat.">
         <span class="quick-tag">Kode Rust</span>
@@ -1061,7 +1061,7 @@ function createBubble(role, rawText) {
   head.className = 'msg-head';
   const badge = document.createElement('span');
   badge.className = 'role-badge';
-  badge.textContent = role === 'user' ? 'Anda' : 'Qwen4 MaxIQ';
+  badge.textContent = role === 'user' ? 'Anda' : 'DeepSeek-V4.1';
   const timeEl = document.createElement('span');
   timeEl.textContent = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
   head.appendChild(badge);
