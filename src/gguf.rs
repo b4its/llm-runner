@@ -758,14 +758,11 @@ impl GgufFile {
         let mem_avail_kb = read_proc_meminfo_kb("MemAvailable:")
             .or_else(|| read_proc_meminfo_kb("MemTotal:"))
             .unwrap_or(0);
-        // Use up to 72% of MemAvailable (~17-18 GiB on 31 GiB RAM), leaving headroom for
-        // llama-server compute buffers, Q8_0 KV cache, and OS.
-        let mut remaining_warm_budget = (mem_avail_kb * 1024 * 72) / 100;
+        let mut remaining_warm_budget = (mem_avail_kb * 1024 * 60) / 100;
 
         let mut hot_bytes_total = 0u64;
         let mut cold_bytes_total = 0u64;
         let mut plan_entries: Vec<(u64, u64, u64, bool)> = Vec::new();
-        let mut opened_shards: Vec<(GgufFile, u64)> = Vec::with_capacity(shard_paths.len());
 
         for path in &shard_paths {
             let gguf = Self::open(path)?;
@@ -805,52 +802,16 @@ impl GgufFile {
             }
 
             if !hot_spans.is_empty() && remaining_warm_budget > 0 {
-                // Read-only mmap uses virtual address space only (0 physical RAM) so mincore
-                // can skip pages already resident in the OS page cache on warm restarts.
                 let mmap_guard = MmapGuard::map_read_only(fd, file_len);
                 let warmed = warm_spans_parallel(
                     &gguf.file,
                     mmap_guard.as_ref(),
                     &hot_spans,
-                    8,
+                    2,
                     Some(remaining_warm_budget),
                 );
                 remaining_warm_budget = remaining_warm_budget.saturating_sub(warmed);
             }
-            opened_shards.push((gguf, file_len));
-        }
-
-        // Second pass: fill remaining RAM budget with routed expert weights (skipping 103 GiB PLE)
-        // so the OS page cache holds ~17-18 GiB of hot weights + early experts right from startup.
-        for (gguf, file_len) in &opened_shards {
-            if remaining_warm_budget == 0 {
-                break;
-            }
-            let mut exp_spans: Vec<(u64, u64)> = gguf
-                .tensors
-                .iter()
-                .filter_map(|t| {
-                    let is_routed_exp = t.name.contains("exps") && !t.name.contains("shexp");
-                    if !is_routed_exp {
-                        return None;
-                    }
-                    let len = t.byte_size()?;
-                    (len > 0).then_some((gguf.data_offset + t.offset, len))
-                })
-                .collect();
-            if exp_spans.is_empty() {
-                continue;
-            }
-            exp_spans.sort_by_key(|r| r.0);
-            let mmap_guard = MmapGuard::map_read_only(gguf.file.as_raw_fd(), *file_len);
-            let warmed = warm_spans_parallel(
-                &gguf.file,
-                mmap_guard.as_ref(),
-                &exp_spans,
-                8,
-                Some(remaining_warm_budget),
-            );
-            remaining_warm_budget = remaining_warm_budget.saturating_sub(warmed);
         }
 
         if let Some(p) = plan_out {
@@ -871,6 +832,72 @@ impl GgufFile {
         }
 
         Ok((hot_bytes_total, cold_bytes_total))
+    }
+
+    /// Background-safe routed-expert warming across split GGUF shards, filling up to 72% of
+    /// `MemAvailable` with routed expert weights while leaving headroom for compute & KV cache.
+    pub fn prewarm_split_experts(first_shard: &Path) -> io::Result<u64> {
+        use std::os::unix::io::AsRawFd;
+
+        let mut shard_paths = Vec::new();
+        let name = first_shard
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("");
+        if let Some(pos) = name.find("-00001-of-") {
+            let prefix = &name[..pos];
+            let suffix = &name[pos + "-00001-of-".len()..];
+            if let Some(total_str) = suffix.strip_suffix(".gguf")
+                && let Ok(total) = total_str.parse::<usize>()
+                && let Some(parent) = first_shard.parent()
+            {
+                for idx in 1..=total {
+                    let p = parent.join(format!("{prefix}-{idx:05}-of-{total:05}.gguf"));
+                    if p.exists() {
+                        shard_paths.push(p);
+                    }
+                }
+            }
+        }
+        if shard_paths.is_empty() {
+            shard_paths.push(first_shard.to_path_buf());
+        }
+
+        let mem_avail_kb = read_proc_meminfo_kb("MemAvailable:")
+            .or_else(|| read_proc_meminfo_kb("MemTotal:"))
+            .unwrap_or(0);
+        let mut remaining = (mem_avail_kb * 1024 * 72) / 100;
+        let mut total_warmed = 0u64;
+
+        for path in &shard_paths {
+            if remaining == 0 {
+                break;
+            }
+            let gguf = Self::open(path)?;
+            let file_len = gguf.file.metadata()?.len();
+            let mut exp_spans: Vec<(u64, u64)> = gguf
+                .tensors
+                .iter()
+                .filter_map(|t| {
+                    let is_routed_exp = t.name.contains("exps") && !t.name.contains("shexp");
+                    if !is_routed_exp {
+                        return None;
+                    }
+                    let len = t.byte_size()?;
+                    (len > 0).then_some((gguf.data_offset + t.offset, len))
+                })
+                .collect();
+            if exp_spans.is_empty() {
+                continue;
+            }
+            exp_spans.sort_by_key(|r| r.0);
+            let mmap_guard = MmapGuard::map_read_only(gguf.file.as_raw_fd(), file_len);
+            let warmed = warm_spans_parallel(&gguf.file, mmap_guard.as_ref(), &exp_spans, 2, Some(remaining));
+            total_warmed += warmed;
+            remaining = remaining.saturating_sub(warmed);
+        }
+
+        Ok(total_warmed)
     }
 
     /// Parallelizes cold-cache fault-in of routed MoE expert tensors when the model fits cleanly

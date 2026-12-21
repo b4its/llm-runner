@@ -561,6 +561,19 @@ fn run_prewarm(gguf_path: &Path, plan_path: Option<&Path>) -> io::Result<()> {
 
 fn run_prewarm_exps(gguf_path: &Path) -> io::Result<()> {
     let t0 = Instant::now();
+    let is_split = gguf_path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .is_some_and(|n| n.contains("-00001-of-"));
+    if is_split {
+        let warmed = GgufFile::prewarm_split_experts(gguf_path)?;
+        println!(
+            "Pre-warmed split routed experts ({:.2} MiB RAM-resident) in {:.2?}",
+            warmed as f64 / (1024.0 * 1024.0),
+            t0.elapsed()
+        );
+        return Ok(());
+    }
     let gguf = GgufFile::open(gguf_path)?;
     let (warmed_bytes, fitted) = gguf.prewarm_routed_experts()?;
     if fitted {
