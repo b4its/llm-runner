@@ -102,11 +102,18 @@ LLAMA_PID=$!
 PROXY_PID=$!
 
 if [[ -x "$RUNNER_BIN" ]]; then
-    if command -v ionice >/dev/null 2>&1; then
-        ionice -c 3 nice -n 15 "$RUNNER_BIN" prewarm-exps "$MODEL" >/dev/null 2>&1 &
-    else
-        nice -n 15 "$RUNNER_BIN" prewarm-exps "$MODEL" >/dev/null 2>&1 &
-    fi
+    (
+        while kill -0 "$LLAMA_PID" 2>/dev/null; do
+            if curl -sf "http://127.0.0.1:$INNER_PORT/health" >/dev/null 2>&1; then
+                if command -v ionice >/dev/null 2>&1; then
+                    exec ionice -c 3 nice -n 15 "$RUNNER_BIN" prewarm-exps "$MODEL" >/dev/null 2>&1
+                else
+                    exec nice -n 15 "$RUNNER_BIN" prewarm-exps "$MODEL" >/dev/null 2>&1
+                fi
+            fi
+            sleep 2
+        done
+    ) &
     PREWARM_PID=$!
 fi
 
