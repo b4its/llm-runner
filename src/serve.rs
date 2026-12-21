@@ -293,16 +293,16 @@ pub fn enhance_chat_request(body: &[u8]) -> Vec<u8> {
             .or_else(|| parse_json_usize_field(&out, "max_completion_tokens"));
         let raw_budget = match effective_tier {
             ReasoningTier::Direct => 0,
-            ReasoningTier::Balanced => 256,
-            ReasoningTier::Deep => 640,
+            ReasoningTier::Balanced => 96,
+            ReasoningTier::Deep => 256,
         };
         let budget = match (effective_tier, max_tok_opt) {
             (ReasoningTier::Direct, _) => 0,
             (ReasoningTier::Balanced, Some(mt)) if mt < 128 => 0,
             (ReasoningTier::Deep, Some(mt)) if mt < 160 => 0,
-            (ReasoningTier::Balanced, Some(mt)) => raw_budget.min((mt * 40) / 100),
+            (ReasoningTier::Balanced, Some(mt)) => raw_budget.min((mt * 30) / 100),
             (ReasoningTier::Deep, Some(mt)) if mt <= 640 => raw_budget.min((mt * 30) / 100),
-            (ReasoningTier::Deep, Some(mt)) => raw_budget.min((mt * 45) / 100),
+            (ReasoningTier::Deep, Some(mt)) => raw_budget.min((mt * 40) / 100),
             (_, None) => raw_budget,
         };
         extra_fields.push_str(&format!(",\"reasoning_budget_tokens\":{budget}"));
@@ -485,14 +485,14 @@ mod tests {
         let balanced = br#"{"messages":[{"role":"user","content":"Hitung 3b + 2p = 54000"}]}"#;
         let out_bal = String::from_utf8(enhance_chat_request(balanced)).unwrap();
         assert!(out_bal.contains("\"enable_thinking\":true"));
-        assert!(out_bal.contains("\"reasoning_budget_tokens\":256"));
+        assert!(out_bal.contains("\"reasoning_budget_tokens\":96"));
         assert!(out_bal.contains("\"temperature\":0.35"));
         assert!(out_bal.contains("\"Hitung 3b + 2p = 54000\""));
 
         let deep = br#"{"messages":[{"role":"user","content":"Implement binary search in Rust and prove O(log n)"}]}"#;
         let out_deep = String::from_utf8(enhance_chat_request(deep)).unwrap();
         assert!(out_deep.contains("\"enable_thinking\":true"));
-        assert!(out_deep.contains("\"reasoning_budget_tokens\":640"));
+        assert!(out_deep.contains("\"reasoning_budget_tokens\":256"));
         assert!(out_deep.contains("\"temperature\":0.35"));
         assert!(out_deep.contains("\"repeat_penalty\":1.0"));
 
