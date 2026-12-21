@@ -32,6 +32,10 @@ pub enum GgmlType {
     Q8K,
     BF16,
     MXFP4,
+    Iq3Xxs,
+    Iq4Nl,
+    Iq3S,
+    Iq2S,
     Q1_0,
     Q2_0,
     Unknown(u32),
@@ -53,6 +57,10 @@ impl From<u32> for GgmlType {
             13 => Self::Q5K,
             14 => Self::Q6K,
             15 => Self::Q8K,
+            18 => Self::Iq3Xxs,
+            20 => Self::Iq4Nl,
+            21 => Self::Iq3S,
+            22 => Self::Iq2S,
             30 => Self::BF16,
             39 => Self::MXFP4,
             41 => Self::Q1_0,
@@ -79,6 +87,10 @@ impl GgmlType {
             Self::Q5K => 13,
             Self::Q6K => 14,
             Self::Q8K => 15,
+            Self::Iq3Xxs => 18,
+            Self::Iq4Nl => 20,
+            Self::Iq3S => 21,
+            Self::Iq2S => 22,
             Self::BF16 => 30,
             Self::MXFP4 => 39,
             Self::Q1_0 => 41,
@@ -103,6 +115,10 @@ impl GgmlType {
             Self::Q5K => Some((256, 176)),
             Self::Q6K => Some((256, 210)),
             Self::Q8K => Some((256, 256)),
+            Self::Iq3Xxs => Some((256, 98)),
+            Self::Iq4Nl => Some((32, 18)),
+            Self::Iq3S => Some((256, 110)),
+            Self::Iq2S => Some((256, 82)),
             Self::MXFP4 => Some((32, 17)),
             Self::Q1_0 => Some((128, 18)),
             Self::Q2_0 => Some((64, 18)),
@@ -702,6 +718,125 @@ impl GgufFile {
         }
 
         Ok((hot_bytes, cold_bytes))
+    }
+
+    /// Discovers split GGUF shards (`-00001-of-NNNNN.gguf` .. `-NNNNN-of-NNNNN.gguf`),
+    /// advises `POSIX_FADV_RANDOM` on sparse/PLE regions and `POSIX_FADV_WILLNEED` +
+    /// bounded parallel `pread` warming on dense hot backbone regions across all shards,
+    /// and writes a v2 `MADV` layout map (with per-shard `ino`) if `plan_out` is provided.
+    pub fn prewarm_split_shards(
+        first_shard: &Path,
+        plan_out: Option<&Path>,
+    ) -> io::Result<(u64, u64)> {
+        use std::os::unix::fs::MetadataExt;
+        use std::os::unix::io::AsRawFd;
+
+        let mut shard_paths = Vec::new();
+        let name = first_shard
+            .file_name()
+            .and_then(|s| s.to_str())
+            .unwrap_or("");
+        if let Some(pos) = name.find("-00001-of-") {
+            let prefix = &name[..pos];
+            let suffix = &name[pos + "-00001-of-".len()..];
+            if let Some(total_str) = suffix.strip_suffix(".gguf")
+                && let Ok(total) = total_str.parse::<usize>()
+                && let Some(parent) = first_shard.parent()
+            {
+                for idx in 1..=total {
+                    let p = parent.join(format!("{prefix}-{idx:05}-of-{total:05}.gguf"));
+                    if p.exists() {
+                        shard_paths.push(p);
+                    }
+                }
+            }
+        }
+        if shard_paths.is_empty() {
+            shard_paths.push(first_shard.to_path_buf());
+        }
+
+        let mem_avail_kb = read_proc_meminfo_kb("MemAvailable:")
+            .or_else(|| read_proc_meminfo_kb("MemTotal:"))
+            .unwrap_or(0);
+        let mut remaining_warm_budget = (mem_avail_kb * 1024 * 60) / 100; // Use up to 60% of MemAvailable
+
+        let mut hot_bytes_total = 0u64;
+        let mut cold_bytes_total = 0u64;
+        let mut plan_entries: Vec<(u64, u64, u64, bool)> = Vec::new();
+
+        for path in &shard_paths {
+            let gguf = Self::open(path)?;
+            let meta = gguf.file.metadata()?;
+            let file_len = meta.len();
+            let ino = meta.ino();
+            let fd = gguf.file.as_raw_fd();
+            let ranges = gguf.classify_madv_ranges();
+
+            let mut hot_spans = Vec::new();
+            for r in &ranges {
+                plan_entries.push((ino, r.file_offset, r.len, r.hot));
+                if r.hot {
+                    hot_bytes_total += r.len;
+                    hot_spans.push((r.file_offset, r.len));
+                    #[cfg(target_os = "linux")]
+                    unsafe {
+                        libc::posix_fadvise(
+                            fd,
+                            r.file_offset as libc::off_t,
+                            r.len as libc::off_t,
+                            libc::POSIX_FADV_WILLNEED,
+                        );
+                    }
+                } else {
+                    cold_bytes_total += r.len;
+                    #[cfg(target_os = "linux")]
+                    unsafe {
+                        libc::posix_fadvise(
+                            fd,
+                            r.file_offset as libc::off_t,
+                            r.len as libc::off_t,
+                            libc::POSIX_FADV_RANDOM,
+                        );
+                    }
+                }
+            }
+
+            if !hot_spans.is_empty() && remaining_warm_budget > 0 {
+                // Skip full-file MmapGuard on >16 GiB shards to avoid virtual address overhead during prewarm.
+                let mmap_guard = if file_len <= (16u64 << 30) {
+                    MmapGuard::map_read_only(fd, file_len)
+                } else {
+                    None
+                };
+                let warmed = warm_spans_parallel(
+                    &gguf.file,
+                    mmap_guard.as_ref(),
+                    &hot_spans,
+                    8,
+                    Some(remaining_warm_budget),
+                );
+                remaining_warm_budget = remaining_warm_budget.saturating_sub(warmed);
+            }
+        }
+
+        if let Some(p) = plan_out {
+            use std::io::Write;
+            let mut out = File::create(p)?;
+            // Magic "MADV" + version 2u32 + reserved u64 + count u64
+            out.write_all(b"MADV")?;
+            out.write_all(&2u32.to_le_bytes())?;
+            out.write_all(&0u64.to_le_bytes())?;
+            out.write_all(&(plan_entries.len() as u64).to_le_bytes())?;
+            for (ino, off, len, hot) in &plan_entries {
+                out.write_all(&ino.to_le_bytes())?;
+                out.write_all(&off.to_le_bytes())?;
+                out.write_all(&len.to_le_bytes())?;
+                out.write_all(&(if *hot { 1u64 } else { 0u64 }).to_le_bytes())?;
+            }
+            out.flush()?;
+        }
+
+        Ok((hot_bytes_total, cold_bytes_total))
     }
 
     /// Parallelizes cold-cache fault-in of routed MoE expert tensors when the model fits cleanly
