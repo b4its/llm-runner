@@ -54,8 +54,9 @@ echo "Menjalankan DeepSeek-V4.1-Flash-1017-abliterated (8 P-Core Decode / 16T Pr
 
 LLAMA_PID=""
 PROXY_PID=""
+PREWARM_PID=""
 cleanup() {
-    kill ${PROXY_PID:-} ${LLAMA_PID:-} 2>/dev/null || true
+    kill ${PROXY_PID:-} ${PREWARM_PID:-} ${LLAMA_PID:-} 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 
@@ -99,5 +100,14 @@ LLAMA_PID=$!
 
 "$RUNNER_BIN" serve "127.0.0.1:$PORT" "127.0.0.1:$INNER_PORT" &
 PROXY_PID=$!
+
+if [[ -x "$RUNNER_BIN" ]]; then
+    if command -v ionice >/dev/null 2>&1; then
+        ionice -c 3 nice -n 15 "$RUNNER_BIN" prewarm-exps "$MODEL" >/dev/null 2>&1 &
+    else
+        nice -n 15 "$RUNNER_BIN" prewarm-exps "$MODEL" >/dev/null 2>&1 &
+    fi
+    PREWARM_PID=$!
+fi
 
 wait "$LLAMA_PID"
