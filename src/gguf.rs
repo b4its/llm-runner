@@ -758,11 +758,14 @@ impl GgufFile {
         let mem_avail_kb = read_proc_meminfo_kb("MemAvailable:")
             .or_else(|| read_proc_meminfo_kb("MemTotal:"))
             .unwrap_or(0);
-        let mut remaining_warm_budget = (mem_avail_kb * 1024 * 60) / 100; // Use up to 60% of MemAvailable
+        // Use up to 72% of MemAvailable (~17-18 GiB on 31 GiB RAM), leaving headroom for
+        // llama-server compute buffers, Q8_0 KV cache, and OS.
+        let mut remaining_warm_budget = (mem_avail_kb * 1024 * 72) / 100;
 
         let mut hot_bytes_total = 0u64;
         let mut cold_bytes_total = 0u64;
         let mut plan_entries: Vec<(u64, u64, u64, bool)> = Vec::new();
+        let mut opened_shards: Vec<(GgufFile, u64)> = Vec::with_capacity(shard_paths.len());
 
         for path in &shard_paths {
             let gguf = Self::open(path)?;
@@ -814,6 +817,40 @@ impl GgufFile {
                 );
                 remaining_warm_budget = remaining_warm_budget.saturating_sub(warmed);
             }
+            opened_shards.push((gguf, file_len));
+        }
+
+        // Second pass: fill remaining RAM budget with routed expert weights (skipping 103 GiB PLE)
+        // so the OS page cache holds ~17-18 GiB of hot weights + early experts right from startup.
+        for (gguf, file_len) in &opened_shards {
+            if remaining_warm_budget == 0 {
+                break;
+            }
+            let mut exp_spans: Vec<(u64, u64)> = gguf
+                .tensors
+                .iter()
+                .filter_map(|t| {
+                    let is_routed_exp = t.name.contains("exps") && !t.name.contains("shexp");
+                    if !is_routed_exp {
+                        return None;
+                    }
+                    let len = t.byte_size()?;
+                    (len > 0).then_some((gguf.data_offset + t.offset, len))
+                })
+                .collect();
+            if exp_spans.is_empty() {
+                continue;
+            }
+            exp_spans.sort_by_key(|r| r.0);
+            let mmap_guard = MmapGuard::map_read_only(gguf.file.as_raw_fd(), *file_len);
+            let warmed = warm_spans_parallel(
+                &gguf.file,
+                mmap_guard.as_ref(),
+                &exp_spans,
+                8,
+                Some(remaining_warm_budget),
+            );
+            remaining_warm_budget = remaining_warm_budget.saturating_sub(warmed);
         }
 
         if let Some(p) = plan_out {
