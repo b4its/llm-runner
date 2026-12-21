@@ -802,12 +802,9 @@ impl GgufFile {
             }
 
             if !hot_spans.is_empty() && remaining_warm_budget > 0 {
-                // Skip full-file MmapGuard on >16 GiB shards to avoid virtual address overhead during prewarm.
-                let mmap_guard = if file_len <= (16u64 << 30) {
-                    MmapGuard::map_read_only(fd, file_len)
-                } else {
-                    None
-                };
+                // Read-only mmap uses virtual address space only (0 physical RAM) so mincore
+                // can skip pages already resident in the OS page cache on warm restarts.
+                let mmap_guard = MmapGuard::map_read_only(fd, file_len);
                 let warmed = warm_spans_parallel(
                     &gguf.file,
                     mmap_guard.as_ref(),
