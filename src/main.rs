@@ -540,8 +540,16 @@ fn run_qwen4_experiment(gguf_path: &PathBuf) -> io::Result<()> {
 
 fn run_prewarm(gguf_path: &Path, plan_path: Option<&Path>) -> io::Result<()> {
     let t0 = Instant::now();
-    let gguf = GgufFile::open(gguf_path)?;
-    let (hot_bytes, cold_bytes) = gguf.prewarm_and_advise(plan_path)?;
+    let is_split = gguf_path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .is_some_and(|n| n.contains("-00001-of-"));
+    let (hot_bytes, cold_bytes) = if is_split {
+        GgufFile::prewarm_split_shards(gguf_path, plan_path)?
+    } else {
+        let gguf = GgufFile::open(gguf_path)?;
+        gguf.prewarm_and_advise(plan_path)?
+    };
     println!(
         "Pre-warmed hot backbone ({:.2} MiB WILLNEED) & advised sparse experts/PLE ({:.2} MiB RANDOM) in {:.2?}",
         hot_bytes as f64 / (1024.0 * 1024.0),
@@ -766,22 +774,24 @@ fn run_optimize_gguf(args: &[String]) -> io::Result<()> {
 
 fn main() -> io::Result<()> {
     let args: Vec<String> = std::env::args().collect();
-    if args.get(1).map(|s| s.as_str()) == Some("qwen4-bench") {
+    if args.get(1).map(|s| s.as_str()) == Some("qwen4-bench")
+        || args.get(1).map(|s| s.as_str()) == Some("deepseek-bench")
+    {
         let default_blob = PathBuf::from(
-            "/home/xmitsu/.ollama/models/blobs/sha256-0f03c5db403d375393e761ce68f90690f10bf2ceb0316dc5102376ed261d7c5f",
+            "/home/xin/programming/rust/llmrunner/model/DeepSeek-V4.1-Flash-1017-abliterated-00001-of-00007.gguf",
         );
         let path = args.get(2).map(PathBuf::from).unwrap_or(default_blob);
         return run_qwen4_experiment(&path);
     }
     if args.get(1).map(|s| s.as_str()) == Some("serve") {
         let listen = args.get(2).map(String::as_str).unwrap_or("127.0.0.1:8099");
-        let upstream = args.get(3).map(String::as_str).unwrap_or("127.0.0.1:8097");
+        let upstream = args.get(3).map(String::as_str).unwrap_or("127.0.0.1:8199");
         println!("LLMRunner Adaptive Chain-of-Draft Proxy: http://{listen} -> {upstream}");
         return run_adaptive_proxy(listen, upstream);
     }
     if args.get(1).map(|s| s.as_str()) == Some("prewarm") {
         let default_gguf = PathBuf::from(
-            "/home/xmitsu/programming/rust/llmrunner/models/Qwen4-35B-A3B-MaxIQ.gguf",
+            "/home/xin/programming/rust/llmrunner/model/DeepSeek-V4.1-Flash-1017-abliterated-00001-of-00007.gguf",
         );
         let gguf_path = args.get(2).map(PathBuf::from).unwrap_or(default_gguf);
         let plan_path = args.get(3).map(PathBuf::from);
@@ -789,7 +799,7 @@ fn main() -> io::Result<()> {
     }
     if args.get(1).map(|s| s.as_str()) == Some("prewarm-exps") {
         let default_gguf = PathBuf::from(
-            "/home/xmitsu/programming/rust/llmrunner/models/Qwen4-35B-A3B-MaxIQ.gguf",
+            "/home/xin/programming/rust/llmrunner/model/DeepSeek-V4.1-Flash-1017-abliterated-00001-of-00007.gguf",
         );
         let gguf_path = args.get(2).map(PathBuf::from).unwrap_or(default_gguf);
         return run_prewarm_exps(&gguf_path);
