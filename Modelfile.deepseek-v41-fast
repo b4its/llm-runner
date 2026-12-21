@@ -1,0 +1,9 @@
+FROM orcarouter/DeepSeek-V4.1-Flash-1017-abliterated:latest
+
+# Context optimal untuk 31 GiB RAM + Q8_0 KV Cache
+PARAMETER num_ctx 8192
+# 12 physical cores (8 P-core + 4 E-core) pada i7-12700F
+PARAMETER num_thread 12
+PARAMETER num_batch 1024
+# Jangan sentuh GPU / RTX VGA
+PARAMETER num_gpu 0
