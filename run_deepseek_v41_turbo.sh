@@ -85,7 +85,7 @@ env \
     --batch-size 2048 \
     --ubatch-size 512 \
     --ctx-checkpoints 4 \
-    --cache-ram 1024 \
+    --cache-ram 2048 \
     --fit off \
     --no-repack \
     --no-warmup \
