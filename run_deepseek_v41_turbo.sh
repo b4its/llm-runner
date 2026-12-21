@@ -42,14 +42,15 @@ if [[ "$GOV" == "powersave" ]]; then
     echo "[Tip] CPU governor saat ini '$GOV'. Untuk kecepatan maksimum jalankan: sudo cpupower frequency-set -g performance"
 fi
 
-REASONING_BUDGET="${REASONING_BUDGET:-640}"
+REASONING_BUDGET="${REASONING_BUDGET:-256}"
 CTX_SIZE="${CTX_SIZE:-8192}"
 INNER_PORT="${INNER_PORT:-$((PORT + 100))}"
 
-# Distribusi CPU penuh i7-12700F tanpa menyentuh GPU/RTX (--n-gpu-layers 0):
-# - Decode (--threads 12, mask 0xF5555): seluruh 12 physical core (8 P-core 0,2..14 + 4 E-core 16..19)
-# - Prefill (--threads-batch 20, mask 0xFFFFF): seluruh 20 hardware thread untuk matmul batch maksimum
-echo "Menjalankan DeepSeek-V4.1-Flash-1017-abliterated (Full 12P/20T CPU · ROTA_RANDOM=$LLM_EXPS_RANDOM · Poll100 · SmartMMU · Q8_0 KV · WebUI) di http://127.0.0.1:$PORT..."
+# Distribusi CPU optimal i7-12700F tanpa menyentuh GPU/RTX (--n-gpu-layers 0):
+# - Decode (--threads 8, mask 0x5555): 8 P-core fisik 4.8-4.9 GHz (tanpa stall barrier dari E-core 3.6 GHz)
+# - Prefill (--threads-batch 16, mask 0xFFFF): seluruh 16 thread P-core untuk matmul batch maksimum
+# - E-core 16-19 dibiarkan bebas untuk thread I/O kernel & page-fault HDD + proxy llmrunner serve
+echo "Menjalankan DeepSeek-V4.1-Flash-1017-abliterated (8 P-Core Decode / 16T Prefill · ROTA_RANDOM=$LLM_EXPS_RANDOM · Poll25 · SmartMMU · Q8_0 KV · WebUI) di http://127.0.0.1:$PORT..."
 
 LLAMA_PID=""
 PROXY_PID=""
@@ -69,16 +70,16 @@ env \
     --port "$INNER_PORT" \
     --path "$DIR/webui" \
     --n-gpu-layers 0 \
-    --threads 12 \
-    --cpu-mask 0xF5555 \
+    --threads 8 \
+    --cpu-mask 0x5555 \
     --cpu-strict 1 \
-    --threads-batch 20 \
-    --cpu-mask-batch 0xFFFFF \
+    --threads-batch 16 \
+    --cpu-mask-batch 0xFFFF \
     --cpu-strict-batch 1 \
-    --prio 2 \
-    --prio-batch 2 \
-    --poll 100 \
-    --poll-batch 100 \
+    --prio 1 \
+    --prio-batch 1 \
+    --poll 25 \
+    --poll-batch 25 \
     --parallel 1 \
     --ctx-size "$CTX_SIZE" \
     --batch-size 2048 \
