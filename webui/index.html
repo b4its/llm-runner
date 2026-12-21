@@ -561,7 +561,7 @@
     <span class="brand-badge">DS</span>
     <div>
       <h1 class="brand-title">DeepSeek-V4.1-Flash Studio</h1>
-      <div class="brand-sub">12-Core / 20-Thread Alder Lake · Q8_0 KV · SmartMMU · 8192 Ctx</div>
+      <div class="brand-sub">8 P-Core (16T Prefill) Alder Lake · Q8_0 KV · SmartMMU · 8192 Ctx</div>
     </div>
   </div>
   <div class="hdr-controls">
@@ -1275,7 +1275,7 @@ async function runPrompt(promptText, isRegenerate = false) {
       stream: true,
       max_tokens: currentMode === 'fast' ? 1024 : 2048,
       top_p: 0.95,
-      top_k: 20,
+      top_k: 40,
       min_p: 0.02,
       repeat_penalty: 1.0
     };
@@ -1286,7 +1286,7 @@ async function runPrompt(promptText, isRegenerate = false) {
     } else if (currentMode === 'think') {
       payload.temperature = 0.45;
       payload.chat_template_kwargs = { enable_thinking: true };
-      payload.reasoning_budget_tokens = 512;
+      payload.reasoning_budget_tokens = 256;
     }
 
     const res = await fetch('/v1/chat/completions', {
